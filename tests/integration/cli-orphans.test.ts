@@ -73,11 +73,13 @@ async function waitFor(check: () => boolean, ms: number): Promise<boolean> {
 const hanging = [
 	`import { test } from "${runtimeUrl}";`,
 	'import { spawn } from "node:child_process";',
-	'import { writeFileSync } from "node:fs";',
+	'import { renameSync, writeFileSync } from "node:fs";',
 	'test("hangs", async () => {',
 	'	const sleeper = spawn("sleep", ["7741.5"], { stdio: "ignore" });',
 	"	setInterval(() => {}, 1000);",
-	'	writeFileSync("pids.json", JSON.stringify({ worker: process.pid, parent: process.ppid, sleeper: sleeper.pid }));',
+	// Written aside, then renamed: the test reads the file as soon as it exists.
+	'	writeFileSync("pids.json.tmp", JSON.stringify({ worker: process.pid, parent: process.ppid, sleeper: sleeper.pid }));',
+	'	renameSync("pids.json.tmp", "pids.json");',
 	"	await new Promise(() => {});",
 	"});",
 	"",
@@ -114,12 +116,28 @@ if (posix)
 					"--file-timeout=600000",
 					...extra(root),
 				],
-				{ cwd: root, env, stdio: "ignore" },
+				{ cwd: root, env, stdio: ["ignore", "pipe", "pipe"] },
 			);
 			clis.push(cli);
+			// What the CLI printed, the last few kilobytes: the diagnostic when no
+			// worker comes up.
+			let output = "";
+			const keep = (chunk: Buffer) => {
+				output = (output + chunk.toString("utf8")).slice(-8_000);
+			};
+			cli.stdout.on("data", keep);
+			cli.stderr.on("data", keep);
 
 			const pidFile = path.join(root, "pids.json");
-			expect(await waitFor(() => existsSync(pidFile), 30_000)).toBe(true);
+			if (!(await waitFor(() => existsSync(pidFile), 30_000))) {
+				const state =
+					cli.exitCode === null && cli.signalCode === null
+						? "is still running"
+						: `exited (${cli.exitCode ?? cli.signalCode})`;
+				throw new Error(
+					`the worker wrote no pids.json within 30 s; the CLI ${state}:\n${output}`,
+				);
+			}
 			const recorded: unknown = JSON.parse(readFileSync(pidFile, "utf8"));
 			const read = (key: string): number => {
 				const value =
