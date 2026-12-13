@@ -2,6 +2,7 @@
 name = "ream-test-napi"
 version = "0.1.6"
 edition = "2021"
+license = "MIT"
 
 [lints]
 workspace = true
