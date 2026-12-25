@@ -29,14 +29,18 @@ function notFound(id: string): Error {
 /** Load helix's native module with `require` running `load` for every id. */
 async function withRequire(
 	load: (id: string) => unknown,
-	host: { platform: string; arch: string } = HOST,
+	host: { platform: string; arch: string; node?: string } = HOST,
 ) {
 	vi.resetModules();
-	vi.doMock("node:process", async (importOriginal) => ({
-		...(await importOriginal<typeof import("node:process")>()),
-		platform: host.platform,
-		arch: host.arch,
-	}));
+	vi.doMock("node:process", async (importOriginal) => {
+		const original = await importOriginal<typeof import("node:process")>();
+		return {
+			...original,
+			platform: host.platform,
+			arch: host.arch,
+			versions: { ...original.versions, node: host.node ?? "24.0.0" },
+		};
+	});
 	vi.doMock("node:module", async (importOriginal) => ({
 		...(await importOriginal<typeof import("node:module")>()),
 		createRequire: () => load,
@@ -113,6 +117,22 @@ describe("helix > the engine comes from the local build or the platform package"
 		// paths on the host.
 		expect(refusal).toMatchObject({ cause: { code: "MODULE_NOT_FOUND" } });
 		expect(String(refusal)).not.toContain("Cannot find module");
+	});
+
+	it("asks for a newer Node, not for the package, when this one is too old", async () => {
+		const { native } = await withRequire(
+			(id) => {
+				throw notFound(id);
+			},
+			{ ...HOST, node: "22.24.0" },
+		);
+
+		const refusal = refusalOf(native);
+
+		expect(String(refusal)).toContain(
+			"Node 22.24.0 detected: the native binaries require Node 24 or later",
+		);
+		expect(String(refusal)).not.toMatch(/install @c9up/i);
 	});
 
 	it("rejects a platform package from another version", async () => {
