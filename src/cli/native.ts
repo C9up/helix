@@ -25,6 +25,7 @@ import {
 	hasFunctions,
 	loadNativeBinary,
 	muslHint,
+	outdatedNodeFix,
 	supportedTargets,
 } from "../vendor/nativeBinary.js";
 
@@ -99,6 +100,10 @@ function remedy(
 			`The ${PACKAGE_NAME} native engine index.${suffix}.node failed to load or is stale. ` +
 			"Rebuild it: pnpm --filter @c9up/helix build:napi"
 		);
+	}
+	const outdatedNode = outdatedNodeFix();
+	if (outdatedNode !== undefined) {
+		return `The ${PACKAGE_NAME} native engine is not loaded. ${outdatedNode}`;
 	}
 	return (
 		`The ${PACKAGE_NAME} native engine is not loaded. ` +
