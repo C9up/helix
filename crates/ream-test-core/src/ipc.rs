@@ -350,8 +350,10 @@ mod tests {
     fn a_tree_past_the_nesting_limit_is_an_error_not_a_crash() {
         // Run on a small stack: an unbounded recursion would overflow it and
         // abort the process, which across NAPI takes the whole CLI down.
+        // The legal 128 levels already take over 256 KiB in a debug build,
+        // depending on the compiler; 10,000 do not fit in 512.
         let outcome = std::thread::Builder::new()
-            .stack_size(256 * 1024)
+            .stack_size(512 * 1024)
             .spawn(|| {
                 let text = deep_frame(10_000);
                 (
