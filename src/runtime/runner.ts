@@ -26,8 +26,7 @@ import { currentSuite, type SuiteHandle, setBail } from "./suite-taps.js";
 export type ReporterHandler = (runner: Runner, emitter: Emitter) => unknown;
 
 export type ReporterContract =
-	| ReporterHandler
-	| { readonly name: string; handler: ReporterHandler };
+	ReporterHandler | { readonly name: string; handler: ReporterHandler };
 
 /** Test counts for a run (`summary.aggregates`). */
 export interface SummaryAggregates {

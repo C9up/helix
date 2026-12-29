@@ -40,14 +40,7 @@ export type TimeInput = string | number | Date | MillisLike;
  *  fallback; `month` and `year` use `Date.UTC` math; the rest are pure
  *  ms multipliers. UTC-only — tests should freeze to a UTC instant. */
 export type TimeUnit =
-	| "ms"
-	| "second"
-	| "minute"
-	| "hour"
-	| "day"
-	| "week"
-	| "month"
-	| "year";
+	"ms" | "second" | "minute" | "hour" | "day" | "week" | "month" | "year";
 
 /** JS `Date` represents instants from `-8.64e15` to `+8.64e15` ms.
  *  Anything beyond becomes "Invalid Date" — refuse early so callers

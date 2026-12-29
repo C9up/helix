@@ -622,8 +622,7 @@ type EachRows<Row extends EachRow> = readonly Row[] | (() => readonly Row[]);
  * RUN time so async sources work.
  */
 export type DatasetSource<Row> =
-	| readonly Row[]
-	| (() => readonly Row[] | Promise<readonly Row[]>);
+	readonly Row[] | (() => readonly Row[] | Promise<readonly Row[]>);
 
 /**
  * The `group` handle passed to `test.group(name, (group) => …)`.

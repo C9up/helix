@@ -36,11 +36,7 @@ export interface ContainerLike {
 	restore(token: ContainerToken): void;
 }
 export type ContainerToken =
-	| (new (
-			...args: never[]
-	  ) => unknown)
-	| string
-	| symbol;
+	(new (...args: never[]) => unknown) | string | symbol;
 
 interface ViState {
 	/**
